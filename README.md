@@ -1,51 +1,56 @@
 # Michels Apps
 
-Hub app for the michels.world suite. Shows every app in the suite as a card — search, favorite, and reorder them — with a live version badge (Alpha/Beta) and an offline indicator per app.
+Die zentrale Übersicht über alle "Kleinen Web Apps" von Michel. Diese Seite selbst speichert keine App-Inhalte – sie kennt nur die Liste der Subdomains und lädt bei jedem Besuch die aktuellen Infos (Name, Tagline, Beschreibung, Icon, Version, Tags) direkt von jeder App über deren eigene `meta.json`.
+
+**Live at:** [app.michels.world](https://app.michels.world)
 
 ## Features
 
-- **Search** across name, subtitle and description.
-- **Sort**: Alphabetical (default) or Custom — drag cards to reorder in Custom mode; order is saved locally.
-- **Favorites**: star a card to pin it in its own section at the top. Saved locally.
-- **Icons**: each card tries to load `{app-url}/icon-192.png` from the live app; if that fails, a random-but-consistent placeholder emoji is shown instead.
-- **Badges**:
-  - `Alpha` — version `0.0.x`
-  - `Beta` — version `0.x.x` (x > 0)
-  - no badge — version `1.0.0` or higher
-  - `Offline` — the app didn't respond to a reachability check within 4.5s (overrides the version badge)
+- **Header** im Stil der anderen Apps der Suite: Logo + Titel links, Vollbild / ⋮-Menü (Darkmode, Settings, About) rechts.
+- **Suche**: filtert live über Name, Tagline, Beschreibung und Tags.
+- **Ansicht umschalten**: Liste ⟷ Kachelliste.
+- **Sortieren**: Name, Version (neueste zuerst) oder eigene (manuelle) Sortierung per Drag & Drop.
+- **Favoriten**: eigener Bereich oben, genauso sortierbar wie der Rest. Eine App aus den Favoriten herausziehen entfernt den Favoriten-Status, eine App hineinziehen setzt ihn. Gibt es noch keine Favoriten, erscheint beim Ziehen ein Drop-Bereich, in den Apps hineingeschoben werden können.
+- **Versions-Badge**: wird aus der gemeldeten Version berechnet – `0.0.x` → Alpha, `0.x.x` → Beta, alles ab `1.0.0` zeigt nur die Versionsnummer.
+- **Offline-Badge**: erscheint automatisch, wenn eine App gerade nicht erreichbar ist (z. B. `meta.json` antwortet nicht oder fehlende CORS-Freigabe).
+- Dark mode per Default, mobile-first Layout, installierbare PWA.
 
-## Updating the app list
+## Wie `meta.json` funktioniert
 
-Edit `apps.json`. Each entry:
+Jede App liefert unter `https://<subdomain>/meta.json` ihre eigenen Metadaten:
 
 ```json
 {
-  "id": "unique-id",
-  "name": "Display Name",
-  "subtitle": "Short tagline",
-  "description": "One-line description",
-  "url": "https://sub.michels.world",
-  "version": "0.3.0"
+  "name": "...",
+  "subdomain": "...",
+  "tagline": "...",
+  "description": "...",
+  "icon": "/icons/logo.png",
+  "version": "0.0.0",
+  "tags": ["..."]
 }
 ```
 
-**Note:** version numbers are only filled in for Scanager (0.3.0), Read it Out (0.1.0) and QR Anything (0.1.0), taken from what's currently known — all other apps have `"version": null` (no badge shown) until the real numbers are added. The URL for Read it Out (`readitout.michels.world`) is also a guess based on the naming pattern and should be double-checked.
+`icon` ist relativ zur eigenen Domain der App – der Hub baut daraus die vollständige URL (`https://<subdomain><icon>`). Versions-Badge und Offline-Status werden vom Hub selbst berechnet und stehen nicht in der `meta.json`.
 
-## Changelog
+**Wichtig – CORS:** Damit der Hub `meta.json` per `fetch()` von einer anderen Domain lesen darf, braucht jede App-Domain eine `_headers`-Datei (Netlify) mit mindestens:
 
-### 0.2.1 — 2026-09-21 — Fix stale cache after updates
-- Service worker now fetches network-first instead of cache-first, so app-list and style updates show up on the next load instead of needing a second reload
+```
+/meta.json
+  Access-Control-Allow-Origin: *
+```
 
-### 0.2.0 — 2026-09-21 — Add QR Anything
-- Added QR Anything (qr.michels.world) to the app list
+Ohne diesen Header wird die App als "Offline" angezeigt, auch wenn sie eigentlich erreichbar ist.
 
-### 0.1.1 — 2026-09-12 — Real logo and favicon set
-- Replaced placeholder icons with the final logo and favicon set
-- Logo now also shown in the About modal
+## Dateien
 
-### 0.1.0 — 2026-09-12 — Initial release
-- Card grid of all suite apps with search, favorites, and custom drag-and-drop ordering
-- Live icon fetch from each app with playful placeholder fallback
-- Version badges (Alpha/Beta) and reachability-based Offline badge
-- Dark mode (default), fullscreen toggle, Settings (reset favorites/order) and About modal
-- PWA/offline support (manifest, service worker, install icons)
+- `index.html`: Markup
+- `style.css`: Styling
+- `app.js`: Such-/Sortier-/Favoriten-/Drag&Drop-Logik, Live-Fetch der `meta.json` jeder App
+- `icons/`, `favicon.ico`, `site.webmanifest`: Icon-Assets (bereits vorhanden)
+
+## Apps in der Liste
+
+First Steps, mememe, Zip-It, Videcutto, GIF it to me Baby, QR Anything, JSON is Coming, Scanager, Say Cheese, Listen, JPG75 is Enough.
+
+Pre-Alpha-Apps werden erst hinzugefügt, sobald sie bereit sind – einfach die Subdomain in `APP_SUBDOMAINS` in `app.js` ergänzen.
