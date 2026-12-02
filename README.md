@@ -2,7 +2,7 @@
 
 Die zentrale Übersicht über alle "Kleinen Web Apps" von Michel. Diese Seite selbst speichert keine App-Inhalte – sie kennt nur die Liste der Subdomains und lädt bei jedem Besuch die aktuellen Infos (Name, Tagline, Beschreibung, Icon, Version, Tags) direkt von jeder App über deren eigene `meta.json`.
 
-**Live at:** [app.michels.world](https://app.michels.world)
+**Live at:** [apps.michels.world](https://apps.michels.world)
 
 ## Features
 
