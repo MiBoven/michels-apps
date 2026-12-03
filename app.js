@@ -10,7 +10,7 @@
 
 const $ = (id) => document.getElementById(id);
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 
 // ---------- The only thing hardcoded per app: its subdomain ----------
 // Pre-alpha apps are deliberately left out until they're ready.
@@ -61,7 +61,7 @@ let customOrder = loadJSON(LS.order, APP_SUBDOMAINS.slice());
 APP_SUBDOMAINS.forEach((s) => { if (!customOrder.includes(s)) customOrder.push(s); });
 customOrder = customOrder.filter((s) => APP_SUBDOMAINS.includes(s));
 
-let currentView = localStorage.getItem(LS.view) || 'list';
+let currentView = localStorage.getItem(LS.view) || 'tile';
 let currentSort = localStorage.getItem(LS.sort) || 'name';
 let searchQuery = '';
 let concurrency = parseInt(localStorage.getItem(LS.concurrency)) || DEFAULT_CONCURRENCY;
