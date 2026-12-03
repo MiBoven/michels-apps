@@ -286,6 +286,9 @@ function buildCard(subdomain) {
 
   node.querySelector('.app-name').textContent = app.name;
   node.querySelector('.app-tagline').textContent = app.status === 'loading' ? 'Lädt…' : (app.tagline || app.description || '');
+  const desc = node.querySelector('.app-description');
+  if (app.tagline && app.description) { desc.textContent = app.description; desc.title = app.description; desc.hidden = false; }
+  else desc.hidden = true;
 
   const vBadge = node.querySelector('.app-badge-version');
   const badge = versionBadge(app.version);
