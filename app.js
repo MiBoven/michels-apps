@@ -10,7 +10,7 @@
 
 const $ = (id) => document.getElementById(id);
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.2';
 
 // ---------- The only thing hardcoded per app: its subdomain ----------
 // Pre-alpha apps are deliberately left out until they're ready.
@@ -289,6 +289,15 @@ function buildCard(subdomain) {
   const desc = node.querySelector('.app-description');
   if (app.tagline && app.description) { desc.textContent = app.description; desc.title = app.description; desc.hidden = false; }
   else desc.hidden = true;
+
+  // Tile view: description is collapsed behind an info button
+  const infoBtn = node.querySelector('.app-info-btn');
+  infoBtn.hidden = desc.hidden;
+  infoBtn.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const open = node.classList.toggle('show-desc');
+    infoBtn.setAttribute('aria-expanded', String(open));
+  });
 
   const vBadge = node.querySelector('.app-badge-version');
   const badge = versionBadge(app.version);
