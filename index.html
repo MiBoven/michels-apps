@@ -110,21 +110,36 @@
   </div>
 </div>
 
+<!-- Info popover (shared, filled per app) -->
+<div class="info-popover" id="infoPopover" role="dialog" aria-modal="false" hidden>
+  <div class="ip-head">
+    <strong class="ip-name"></strong>
+    <button class="ip-close" aria-label="Schließen">✕</button>
+  </div>
+  <div class="ip-version"></div>
+  <div class="ip-update" hidden></div>
+  <p class="ip-tagline"></p>
+  <p class="ip-desc"></p>
+</div>
+
 <!-- App card template -->
 <template id="appCardTemplate">
   <article class="app-card" draggable="true">
-    <button class="app-info-btn" title="Beschreibung anzeigen" aria-label="Beschreibung anzeigen" aria-expanded="false" hidden>i</button>
+    <button class="app-info-btn" title="Infos anzeigen" aria-label="Infos anzeigen" aria-expanded="false" hidden>i</button>
     <button class="app-fav-btn" title="Favorit umschalten" aria-label="Favorit umschalten">☆</button>
     <a class="app-card-link" target="_blank" rel="noopener">
-      <img class="app-icon" alt="" loading="lazy">
+      <span class="app-icon-wrap">
+        <img class="app-icon" alt="" loading="lazy">
+        <span class="app-update-dot" title="Neue Version" hidden></span>
+      </span>
       <div class="app-info">
-        <div class="app-name-row">
-          <span class="app-name"></span>
-          <span class="app-badge app-badge-version" hidden></span>
-          <span class="app-badge app-badge-offline" hidden>Offline</span>
-        </div>
+        <div class="app-name-row"><span class="app-name"></span></div>
         <p class="app-tagline"></p>
         <p class="app-description" hidden></p>
+      </div>
+      <div class="app-badges" hidden>
+        <span class="app-badge app-badge-status" hidden></span>
+        <span class="app-badge app-badge-offline" hidden>Offline</span>
       </div>
     </a>
   </article>

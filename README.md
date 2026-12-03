@@ -11,7 +11,8 @@ Die zentrale Übersicht über alle "Kleinen Web Apps" von Michel. Diese Seite se
 - **Ansicht umschalten**: Liste ⟷ Kachelliste.
 - **Sortieren**: Name, Version (neueste zuerst) oder eigene (manuelle) Sortierung per Drag & Drop.
 - **Favoriten**: eigener Bereich oben, genauso sortierbar wie der Rest. Eine App aus den Favoriten herausziehen entfernt den Favoriten-Status, eine App hineinziehen setzt ihn. Gibt es noch keine Favoriten, erscheint beim Ziehen ein Drop-Bereich, in den Apps hineingeschoben werden können.
-- **Versions-Badge**: wird aus der gemeldeten Version berechnet – `0.0.x` → Alpha, `0.x.x` → Beta, alles ab `1.0.0` zeigt nur die Versionsnummer.
+- **Status-Badge**: wird aus der gemeldeten Version berechnet – `0.0.x` → Alpha (orange), `0.x.x` → Beta (grau), ab `1.0.0` kein Badge. Die Versionsnummer selbst steht im Info-Popup (ⓘ).
+- **Neue Version**: Der Hub merkt sich pro App die zuletzt geöffnete Version (localStorage). Hat sich die Version seitdem geändert, bekommt die App einen blauen Punkt, bis man sie öffnet.
 - **Offline-Badge**: erscheint automatisch, wenn eine App gerade nicht erreichbar ist (z. B. `meta.json` antwortet nicht oder fehlende CORS-Freigabe).
 - Dark mode per Default, mobile-first Layout, installierbare PWA.
 

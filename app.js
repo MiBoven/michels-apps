@@ -10,7 +10,7 @@
 
 const $ = (id) => document.getElementById(id);
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.1.0';
 
 // ---------- The only thing hardcoded per app: its subdomain ----------
 // Pre-alpha apps are deliberately left out until they're ready.
@@ -38,7 +38,8 @@ const LS = {
   sort: 'michels-apps-sort',
   favorites: 'michels-apps-favorites',
   order: 'michels-apps-order',
-  concurrency: 'michels-apps-concurrency'
+  concurrency: 'michels-apps-concurrency',
+  seenVersions: 'michels-apps-seen-versions'
 };
 
 function loadJSON(key, fallback) {
@@ -52,6 +53,9 @@ function saveJSON(key, value) {
 }
 
 let favorites = new Set(loadJSON(LS.favorites, []));
+// Last version of each app the user has opened. An app whose live version
+// differs from this gets an "update" marker until it's clicked.
+let seenVersions = loadJSON(LS.seenVersions, {});
 let customOrder = loadJSON(LS.order, APP_SUBDOMAINS.slice());
 // Merge in any subdomain not yet present in a stored custom order (new app added later)
 APP_SUBDOMAINS.forEach((s) => { if (!customOrder.includes(s)) customOrder.push(s); });
@@ -180,15 +184,28 @@ viewToggle.addEventListener('click', (e) => {
 });
 setView(currentView);
 
-// ---------- Version badge logic ----------
-// 0.0.x -> Alpha · 0.x.x -> Beta · everything else -> plain version, no badge text
-function versionBadge(version) {
+// ---------- Version stage logic ----------
+// 0.0.x -> Alpha · 0.x.x -> Beta · everything else -> full release (no badge)
+function versionStage(version) {
   const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version || '');
   if (!m) return null;
   const [, major, minor] = m;
-  if (major === '0' && minor === '0') return { text: `v${version} · Alpha`, cls: 'alpha' };
-  if (major === '0') return { text: `v${version} · Beta`, cls: 'beta' };
-  return { text: `v${version}`, cls: '' };
+  if (major === '0' && minor === '0') return { text: 'Alpha', cls: 'alpha' };
+  if (major === '0') return { text: 'Beta', cls: 'beta' };
+  return null;
+}
+
+// ---------- Seen versions ----------
+function hasUpdate(app) {
+  const seen = seenVersions[app.subdomain];
+  return !!(app.version && seen && seen !== app.version);
+}
+function markSeen(subdomain) {
+  const app = apps.get(subdomain);
+  if (!app.version || seenVersions[subdomain] === app.version) return;
+  seenVersions[subdomain] = app.version;
+  saveJSON(LS.seenVersions, seenVersions);
+  setTimeout(() => renderApp(subdomain), 0); // after the click has opened the app
 }
 function versionSortKey(version) {
   const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version || '');
@@ -219,6 +236,11 @@ async function fetchMeta(subdomain) {
       version: data.version || '',
       tags: Array.isArray(data.tags) ? data.tags : []
     });
+    // First time we see this app: remember its version silently (no marker)
+    if (app.version && !(subdomain in seenVersions)) {
+      seenVersions[subdomain] = app.version;
+      saveJSON(LS.seenVersions, seenVersions);
+    }
   } catch (err) {
     app.status = 'offline';
   } finally {
@@ -279,6 +301,8 @@ function buildCard(subdomain) {
 
   const link = node.querySelector('.app-card-link');
   link.href = `https://${subdomain}/`;
+  link.addEventListener('click', () => markSeen(subdomain));
+  link.addEventListener('auxclick', (e) => { if (e.button === 1) markSeen(subdomain); });
 
   const icon = node.querySelector('.app-icon');
   if (app.icon) { icon.src = app.icon; icon.alt = app.name; }
@@ -290,21 +314,27 @@ function buildCard(subdomain) {
   if (app.tagline && app.description) { desc.textContent = app.description; desc.title = app.description; desc.hidden = false; }
   else desc.hidden = true;
 
-  // Tile view: description is collapsed behind an info button
+  const update = hasUpdate(app);
+  node.querySelector('.app-update-dot').hidden = !update;
+  node.classList.toggle('has-update', update);
+
+  // Info button opens the shared popover (version, description)
   const infoBtn = node.querySelector('.app-info-btn');
-  infoBtn.hidden = desc.hidden;
+  infoBtn.hidden = app.status !== 'ok';
+  infoBtn.setAttribute('aria-expanded', String(infoOpenFor === subdomain));
   infoBtn.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
-    const open = node.classList.toggle('show-desc');
-    infoBtn.setAttribute('aria-expanded', String(open));
+    if (infoOpenFor === subdomain) closeInfo(); else openInfo(subdomain, infoBtn);
   });
 
-  const vBadge = node.querySelector('.app-badge-version');
-  const badge = versionBadge(app.version);
-  if (badge) { vBadge.textContent = badge.text; vBadge.className = 'app-badge app-badge-version ' + badge.cls; vBadge.hidden = false; }
-  else vBadge.hidden = true;
-
-  node.querySelector('.app-badge-offline').hidden = app.status !== 'offline';
+  // Status badges: only Alpha / Beta / Offline (full releases show none)
+  const sBadge = node.querySelector('.app-badge-status');
+  const stage = app.status === 'ok' ? versionStage(app.version) : null;
+  if (stage) { sBadge.textContent = stage.text; sBadge.className = 'app-badge app-badge-status ' + stage.cls; sBadge.hidden = false; }
+  else sBadge.hidden = true;
+  const offline = app.status === 'offline';
+  node.querySelector('.app-badge-offline').hidden = !offline;
+  node.querySelector('.app-badges').hidden = !stage && !offline;
 
   wireDrag(node, subdomain);
   return node;
@@ -316,9 +346,63 @@ function renderApp(subdomain) {
     const fresh = buildCard(subdomain);
     old.replaceWith(fresh);
   });
+  if (infoOpenFor === subdomain) {
+    const btn = document.querySelector(`[data-subdomain="${CSS.escape(subdomain)}"] .app-info-btn`);
+    if (btn && !btn.hidden) openInfo(subdomain, btn); else closeInfo();
+  }
 }
 
+// ---------- Info popover ----------
+const infoPopover = $('infoPopover');
+let infoOpenFor = null;
+
+function openInfo(subdomain, anchor) {
+  const app = apps.get(subdomain);
+  document.querySelectorAll('.app-info-btn[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  infoOpenFor = subdomain;
+  anchor.setAttribute('aria-expanded', 'true');
+
+  infoPopover.querySelector('.ip-name').textContent = app.name;
+  const stage = versionStage(app.version);
+  infoPopover.querySelector('.ip-version').textContent = app.version
+    ? `Version ${app.version}${stage ? ' · ' + stage.text : ''}` : 'Version unbekannt';
+  const upd = infoPopover.querySelector('.ip-update');
+  if (hasUpdate(app)) { upd.textContent = `Neu seit deinem letzten Besuch (vorher ${seenVersions[subdomain]})`; upd.hidden = false; }
+  else upd.hidden = true;
+  const tag = infoPopover.querySelector('.ip-tagline');
+  tag.textContent = app.tagline; tag.hidden = !app.tagline;
+  const desc = infoPopover.querySelector('.ip-desc');
+  desc.textContent = app.description; desc.hidden = !app.description;
+
+  infoPopover.hidden = false;
+  positionInfo(anchor);
+}
+
+function positionInfo(anchor) {
+  const margin = 12;
+  const r = anchor.getBoundingClientRect();
+  const w = infoPopover.offsetWidth, h = infoPopover.offsetHeight;
+  let left = Math.min(Math.max(margin, r.left), window.innerWidth - w - margin);
+  let top = r.bottom + 6;
+  if (top + h > window.innerHeight - margin && r.top - h - 6 > margin) top = r.top - h - 6;
+  infoPopover.style.left = `${left + window.scrollX}px`;
+  infoPopover.style.top = `${top + window.scrollY}px`;
+}
+
+function closeInfo() {
+  if (!infoOpenFor) return;
+  document.querySelectorAll('.app-info-btn[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  infoOpenFor = null;
+  infoPopover.hidden = true;
+}
+infoPopover.querySelector('.ip-close').addEventListener('click', closeInfo);
+infoPopover.addEventListener('click', (e) => e.stopPropagation());
+document.addEventListener('click', closeInfo);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeInfo(); });
+window.addEventListener('resize', closeInfo);
+
 function render() {
+  closeInfo();
   const visible = APP_SUBDOMAINS.filter((s) => matchesSearch(apps.get(s)));
   const favSubs = sortedSubdomains(visible.filter((s) => favorites.has(s)));
   const mainSubs = sortedSubdomains(visible.filter((s) => !favorites.has(s)));
