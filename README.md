@@ -52,6 +52,6 @@ Ohne diesen Header wird die App als "Offline" angezeigt, auch wenn sie eigentlic
 
 ## Apps in der Liste
 
-First Steps, mememe, Zip-It, Videcutto, GIF it to me Baby, QR Anything, JSON is Coming, Scanager, Say Cheese, Listen, JPG75 is Enough.
+First Steps, mememe, Zip-It, Videcutto, GIF it to me Baby, QR Anything, JSON is Coming, Scanager, Say Cheese, Listen, JPG75 is Enough, Room.
 
 Pre-Alpha-Apps werden erst hinzugefügt, sobald sie bereit sind – einfach die Subdomain in `APP_SUBDOMAINS` in `app.js` ergänzen.

@@ -26,7 +26,8 @@ const APP_SUBDOMAINS = [
   'cheese.michels.world',
   'listen.michels.world',
   'jpg75.michels.world',
-  'icons.michels.world'
+  'icons.michels.world',
+  'room.michels.world'
 ];
 
 const FETCH_TIMEOUT_MS = 6000;
