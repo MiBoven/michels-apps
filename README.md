@@ -11,6 +11,7 @@ Die zentrale Übersicht über alle "Kleinen Web Apps" von Michel. Diese Seite se
 - **Ansicht umschalten**: Liste ⟷ Kachelliste.
 - **Sortieren**: Name, Version (neueste zuerst) oder eigene (manuelle) Sortierung per Drag & Drop.
 - **Favoriten**: eigener Bereich oben, genauso sortierbar wie der Rest. Eine App aus den Favoriten herausziehen entfernt den Favoriten-Status, eine App hineinziehen setzt ihn. Gibt es noch keine Favoriten, erscheint beim Ziehen ein Drop-Bereich, in den Apps hineingeschoben werden können.
+- **Versteckte Apps**: Strg+Shift drücken (und loslassen) blendet unter allen anderen Apps einen eigenen Bereich mit versteckten Apps ein, nochmal drücken blendet ihn wieder aus. Suche und Sortierung gelten auch dort. Als Favorit markierte versteckte Apps stehen bei den Favoriten, solange der Bereich eingeblendet ist.
 - **Status-Badge**: wird aus der gemeldeten Version berechnet – `0.0.x` → Alpha (orange), `0.x.x` → Beta (grau), ab `1.0.0` kein Badge. Die Versionsnummer selbst steht im Info-Popup (ⓘ).
 - **Neue Version**: Der Hub merkt sich pro App die zuletzt geöffnete Version (localStorage). Hat sich die Version seitdem geändert, bekommt die App einen blauen Punkt, bis man sie öffnet.
 - **Offline-Badge**: erscheint automatisch, wenn eine App gerade nicht erreichbar ist (z. B. `meta.json` antwortet nicht oder fehlende CORS-Freigabe).
@@ -47,11 +48,14 @@ Ohne diesen Header wird die App als "Offline" angezeigt, auch wenn sie eigentlic
 
 - `index.html`: Markup
 - `style.css`: Styling
+- `CHANGELOG.md`: Versionsgeschichte
 - `app.js`: Such-/Sortier-/Favoriten-/Drag&Drop-Logik, Live-Fetch der `meta.json` jeder App
 - `icons/`, `favicon.ico`, `site.webmanifest`: Icon-Assets (bereits vorhanden)
 
 ## Apps in der Liste
 
 First Steps, mememe, Zip-It, Videcutto, GIF it to me Baby, QR Anything, JSON is Coming, Scanager, Say Cheese, Listen, JPG75 is Enough, Room.
+
+Versteckt: UnityZip (`HIDDEN_SUBDOMAINS` in `app.js`).
 
 Pre-Alpha-Apps werden erst hinzugefügt, sobald sie bereit sind – einfach die Subdomain in `APP_SUBDOMAINS` in `app.js` ergänzen.

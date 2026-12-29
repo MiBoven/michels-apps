@@ -102,6 +102,7 @@ button.icon:active { opacity: .85; }
 /* ---------- Sections ---------- */
 .section-title { font-size: 14px; font-weight: 700; margin: 0 0 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .03em; }
 .favorites-section { margin-bottom: 20px; }
+.hidden-section { margin-top: 20px; }
 .apps-section { margin-bottom: 20px; }
 .empty-hint { color: var(--text-secondary); font-size: 14px; text-align: center; padding: 30px 0; }
 

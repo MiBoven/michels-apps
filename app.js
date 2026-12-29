@@ -10,7 +10,7 @@
 
 const $ = (id) => document.getElementById(id);
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 
 // ---------- The only thing hardcoded per app: its subdomain ----------
 // Pre-alpha apps are deliberately left out until they're ready.
@@ -29,6 +29,11 @@ const APP_SUBDOMAINS = [
   'icons.michels.world',
   'room.michels.world'
 ];
+// Hidden apps: only shown after pressing Ctrl+Shift (press again to hide them)
+const HIDDEN_SUBDOMAINS = [
+  'unity.michels.world'
+];
+const ALL_SUBDOMAINS = [...APP_SUBDOMAINS, ...HIDDEN_SUBDOMAINS];
 
 const FETCH_TIMEOUT_MS = 6000;
 const DEFAULT_CONCURRENCY = 6;
@@ -58,19 +63,20 @@ let favorites = new Set(loadJSON(LS.favorites, []));
 // Last version of each app the user has opened. An app whose live version
 // differs from this gets an "update" marker until it's clicked.
 let seenVersions = loadJSON(LS.seenVersions, {});
-let customOrder = loadJSON(LS.order, APP_SUBDOMAINS.slice());
+let customOrder = loadJSON(LS.order, ALL_SUBDOMAINS.slice());
 // Merge in any subdomain not yet present in a stored custom order (new app added later)
-APP_SUBDOMAINS.forEach((s) => { if (!customOrder.includes(s)) customOrder.push(s); });
-customOrder = customOrder.filter((s) => APP_SUBDOMAINS.includes(s));
+ALL_SUBDOMAINS.forEach((s) => { if (!customOrder.includes(s)) customOrder.push(s); });
+customOrder = customOrder.filter((s) => ALL_SUBDOMAINS.includes(s));
 
 let currentView = localStorage.getItem(LS.view) || 'tile';
 let currentSort = localStorage.getItem(LS.sort) || 'name';
 let searchQuery = '';
+let showHidden = false; // always off after a reload
 let concurrency = parseInt(localStorage.getItem(LS.concurrency)) || DEFAULT_CONCURRENCY;
 
 // ---------- App data ----------
 // status: 'loading' | 'ok' | 'offline'
-const apps = new Map(APP_SUBDOMAINS.map((subdomain) => [subdomain, {
+const apps = new Map(ALL_SUBDOMAINS.map((subdomain) => [subdomain, {
   subdomain, status: 'loading',
   name: subdomain, tagline: '', description: '', icon: '', version: '', tags: []
 }]));
@@ -136,7 +142,7 @@ $('setConcurrent').addEventListener('change', () => {
   localStorage.setItem(LS.concurrency, String(v));
 });
 $('resetOrderBtn').addEventListener('click', () => {
-  customOrder = APP_SUBDOMAINS.slice();
+  customOrder = ALL_SUBDOMAINS.slice();
   saveJSON(LS.order, customOrder);
   render();
 });
@@ -179,6 +185,7 @@ function setView(v) {
   viewToggle.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
   $('favoritesList').classList.toggle('view-tile', v === 'tile');
   $('appsList').classList.toggle('view-tile', v === 'tile');
+  $('hiddenList').classList.toggle('view-tile', v === 'tile');
 }
 viewToggle.addEventListener('click', (e) => {
   const btn = e.target.closest('.seg-btn');
@@ -251,15 +258,15 @@ async function fetchMeta(subdomain) {
   renderApp(subdomain);
 }
 
-async function loadAllMeta() {
-  const queue = APP_SUBDOMAINS.slice();
+async function loadAllMeta(subdomains) {
+  const queue = subdomains.slice();
   async function worker() {
     while (queue.length) {
       const subdomain = queue.shift();
       await fetchMeta(subdomain);
     }
   }
-  const workers = Array.from({ length: Math.min(concurrency, APP_SUBDOMAINS.length) }, worker);
+  const workers = Array.from({ length: Math.min(concurrency, subdomains.length) }, worker);
   await Promise.all(workers);
 }
 
@@ -269,6 +276,8 @@ const favoritesSection = $('favoritesSection');
 const favoritesList = $('favoritesList');
 const favoritesDropzone = $('favoritesDropzone');
 const appsList = $('appsList');
+const hiddenSection = $('hiddenSection');
+const hiddenList = $('hiddenList');
 const emptyHint = $('emptyHint');
 const allAppsTitle = $('allAppsTitle');
 
@@ -405,9 +414,12 @@ window.addEventListener('resize', closeInfo);
 
 function render() {
   closeInfo();
-  const visible = APP_SUBDOMAINS.filter((s) => matchesSearch(apps.get(s)));
+  const shown = showHidden ? ALL_SUBDOMAINS : APP_SUBDOMAINS;
+  const visible = shown.filter((s) => matchesSearch(apps.get(s)));
   const favSubs = sortedSubdomains(visible.filter((s) => favorites.has(s)));
-  const mainSubs = sortedSubdomains(visible.filter((s) => !favorites.has(s)));
+  const others = sortedSubdomains(visible.filter((s) => !favorites.has(s)));
+  const mainSubs = others.filter((s) => !HIDDEN_SUBDOMAINS.includes(s));
+  const hiddenSubs = others.filter((s) => HIDDEN_SUBDOMAINS.includes(s));
 
   favoritesSection.hidden = favSubs.length === 0;
   favoritesList.innerHTML = '';
@@ -416,12 +428,17 @@ function render() {
   appsList.innerHTML = '';
   mainSubs.forEach((s) => appsList.appendChild(buildCard(s)));
 
+  hiddenSection.hidden = hiddenSubs.length === 0;
+  hiddenList.innerHTML = '';
+  hiddenSubs.forEach((s) => hiddenList.appendChild(buildCard(s)));
+
   allAppsTitle.textContent = favSubs.length > 0 ? 'Alle Apps' : 'Apps';
   emptyHint.hidden = visible.length !== 0;
-  $('appCount').textContent = APP_SUBDOMAINS.length;
+  $('appCount').textContent = shown.length;
 
   favoritesList.classList.toggle('view-tile', currentView === 'tile');
   appsList.classList.toggle('view-tile', currentView === 'tile');
+  hiddenList.classList.toggle('view-tile', currentView === 'tile');
 }
 
 function toggleFavorite(subdomain) {
@@ -439,7 +456,7 @@ function wireDrag(node, subdomain) {
     node.classList.add('dragging');
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', subdomain);
-    if (favorites.size === 0) favoritesDropzone.hidden = false;
+    if (favoritesSection.hidden) favoritesDropzone.hidden = false;
   });
   node.addEventListener('dragend', () => {
     node.classList.remove('dragging');
@@ -513,13 +530,33 @@ function wireZone(el, isFavoritesZone) {
 }
 wireZone(favoritesList, true);
 wireZone(appsList, false);
+wireZone(hiddenList, false);
 wireZone(favoritesDropzone, true);
 favoritesDropzone.addEventListener('dragenter', () => favoritesDropzone.classList.add('drag-over'));
 favoritesDropzone.addEventListener('dragleave', () => favoritesDropzone.classList.remove('drag-over'));
 favoritesDropzone.addEventListener('drop', () => favoritesDropzone.classList.remove('drag-over'));
 
+// ---------- Hidden apps (Ctrl+Shift) ----------
+// Toggles when the keys are released without any other key or click in
+// between, so shortcuts like Ctrl+Shift+R don't trigger it.
+let hiddenChord = false;
+let hiddenLoaded = false;
+document.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  hiddenChord = (e.key === 'Control' || e.key === 'Shift') && e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey;
+});
+document.addEventListener('keyup', (e) => {
+  if (!hiddenChord || (e.key !== 'Control' && e.key !== 'Shift')) return;
+  hiddenChord = false;
+  showHidden = !showHidden;
+  render();
+  if (showHidden && !hiddenLoaded) { hiddenLoaded = true; loadAllMeta(HIDDEN_SUBDOMAINS); }
+});
+document.addEventListener('pointerdown', () => { hiddenChord = false; });
+window.addEventListener('blur', () => { hiddenChord = false; });
+
 // ---------- Boot ----------
 $('versionFooter').textContent = APP_VERSION;
 $('versionAbout').textContent = APP_VERSION;
 render();
-loadAllMeta();
+loadAllMeta(APP_SUBDOMAINS);
