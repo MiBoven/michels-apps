@@ -35,7 +35,7 @@ Jede App liefert unter `https://<subdomain>/meta.json` ihre eigenen Metadaten:
 
 `icon` ist relativ zur eigenen Domain der App – der Hub baut daraus die vollständige URL (`https://<subdomain><icon>`). Versions-Badge und Offline-Status werden vom Hub selbst berechnet und stehen nicht in der `meta.json`.
 
-**Wichtig – CORS:** Damit der Hub `meta.json` per `fetch()` von einer anderen Domain lesen darf, braucht jede App-Domain eine `_headers`-Datei (Netlify) mit mindestens:
+**Wichtig – CORS:** Damit der Hub `meta.json` per `fetch()` von einer anderen Domain lesen darf, braucht jede App-Domain eine `_headers`-Datei mit mindestens:
 
 ```
 /meta.json
